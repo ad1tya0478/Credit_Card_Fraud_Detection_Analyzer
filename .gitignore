@@ -65,8 +65,5 @@ Thumbs.db
 
 
 
-# Large datasets
-Data/*.csv
-Data/*
 
 models/
