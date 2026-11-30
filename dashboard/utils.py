@@ -80,6 +80,7 @@ def load_cleaned_data():
     return df
 
 
+
 @st.cache_resource
 def load_feature_columns():
     return joblib.load(MODELS_DIR / "feature_columns.pkl")
