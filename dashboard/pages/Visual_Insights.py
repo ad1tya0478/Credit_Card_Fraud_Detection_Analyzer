@@ -12,8 +12,13 @@ st.set_page_config(page_title="Visual Insights", page_icon="📊", layout="wide"
 inject_dark_theme()
 st.title("📊 Model Performance & Visual Insights")
 
-ensure_files("Data/X_test.csv", "Data/y_test.csv", "models/feature_columns.pkl", "models/thresholds.json",
-             "results/cv_results.csv", "results/model_metrics.csv", "results/threshold_results.csv")
+ensure_files(
+    "models/feature_columns.pkl",
+    "models/thresholds.json",
+    "results/cv_results.csv",
+    "results/model_metrics.csv",
+    "results/threshold_results.csv",
+)
 
 X_test, y_test = load_test_data()
 cv = load_cv_results()

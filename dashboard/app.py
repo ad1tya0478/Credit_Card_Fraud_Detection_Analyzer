@@ -7,9 +7,12 @@ from utils import (inject_dark_theme, ensure_files, load_cleaned_data, load_test
 st.set_page_config(page_title="Fraud Detection Analyzer", page_icon="💳", layout="wide")
 inject_dark_theme()
 
-ensure_files("Data/creditcard_cleaned.csv", "Data/X_test.csv", "Data/y_test.csv",
-             "models/feature_columns.pkl", "models/thresholds.json",
-             "results/model_metrics.csv", "results/threshold_results.csv")
+ensure_files(
+    "models/feature_columns.pkl",
+    "models/thresholds.json",
+    "models/final_model.pkl",
+    "results/model_metrics.csv",
+)
 
 st.title("💳 Credit Card Fraud Detection Analyzer")
 st.caption("ML-based system for flagging potentially fraudulent card transactions")

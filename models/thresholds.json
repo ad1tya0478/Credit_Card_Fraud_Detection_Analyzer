@@ -1,0 +1,29 @@
+{
+  "final_model": "Random Forest (smote)",
+  "final_model_key": "forest_smote",
+  "final_rule": "recall-target (90%)",
+  "final_threshold": 0.05,
+  "all_models": {
+    "Random Forest (smote)": {
+      "f1": 0.61,
+      "recall_target": 0.05,
+      "f1_spread": 0.043204937989385725,
+      "recall_target_spread": 0.00816496580927726,
+      "unique_probs": 95
+    },
+    "Logistic Regression (smote)": {
+      "f1": 0.9639723993421865,
+      "recall_target": 0.10341978977155833,
+      "f1_spread": 0.0,
+      "recall_target_spread": 0.0,
+      "unique_probs": 226964
+    },
+    "Decision Tree (baseline)": {
+      "f1": 0.42857142857142855,
+      "recall_target": 0.00010468524635927977,
+      "f1_spread": 0.0,
+      "recall_target_spread": 0.0,
+      "unique_probs": 53
+    }
+  }
+}

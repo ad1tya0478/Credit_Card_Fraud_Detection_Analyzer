@@ -9,8 +9,11 @@ st.set_page_config(page_title="Fraud Prediction", page_icon="⚠️", layout="wi
 inject_dark_theme()
 st.title("⚠️ Fraud Prediction Panel")
 
-ensure_files("Data/X_test.csv", "Data/y_test.csv", "models/feature_columns.pkl",
-             "models/amount_scaler.pkl", "models/time_scaler.pkl", "models/thresholds.json")
+ensure_files(
+    "models/feature_columns.pkl",
+    "models/amount_scaler.pkl",
+    "models/time_scaler.pkl",
+)
 
 X_test, y_test = load_test_data()
 feature_cols = load_feature_columns()
