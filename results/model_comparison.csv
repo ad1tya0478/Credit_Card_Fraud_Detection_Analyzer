@@ -1,0 +1,7 @@
+model,threshold_type,threshold,precision,recall,f1,pr_auc,roc_auc,TP,FP,FN
+Random Forest (smote),default (0.5),0.5,0.9114,0.7579,0.8276,0.8061,0.9535,72,7,23
+Random Forest (smote),tuned,0.63,0.9722,0.7368,0.8383,0.8061,0.9535,70,2,25
+Logistic Regression (smote),default (0.5),0.5,0.3979,0.8,0.5315,0.6893,0.9657,76,115,19
+Logistic Regression (smote),tuned,0.964,0.8295,0.7684,0.7978,0.6893,0.9657,73,15,22
+Decision Tree (baseline),default (0.5),0.5,0.9437,0.7053,0.8072,0.7238,0.8769,67,4,28
+Decision Tree (baseline),tuned,0.429,0.9437,0.7053,0.8072,0.7238,0.8769,67,4,28

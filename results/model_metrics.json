@@ -1,0 +1,26 @@
+[
+  {
+    "model":"Random Forest (smote)",
+    "is_final":true,
+    "pr_auc":0.8061320153,
+    "pr_auc_lo":0.7156562015,
+    "pr_auc_hi":0.8891357671,
+    "roc_auc":0.9535119462
+  },
+  {
+    "model":"Logistic Regression (smote)",
+    "is_final":false,
+    "pr_auc":0.6893220063,
+    "pr_auc_lo":0.5858966845,
+    "pr_auc_hi":0.7914839701,
+    "roc_auc":0.9657188195
+  },
+  {
+    "model":"Decision Tree (baseline)",
+    "is_final":false,
+    "pr_auc":0.7237677311,
+    "pr_auc_lo":0.6262402916,
+    "pr_auc_hi":0.8112682009,
+    "roc_auc":0.8768557065
+  }
+]
