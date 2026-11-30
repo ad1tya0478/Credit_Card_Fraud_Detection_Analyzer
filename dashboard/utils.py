@@ -3,6 +3,7 @@ import json
 import joblib
 import pandas as pd
 import streamlit as st
+from huggingface_hub import hf_hub_download
 
 # Paths resolved from this file, so launch directory doesn't matter
 DASHBOARD_DIR = Path(__file__).resolve().parent
@@ -29,6 +30,15 @@ SOURCE_NOTEBOOK = {
     "results/model_metrics.csv": "evaluation.ipynb",
     "results/threshold_results.csv": "evaluation.ipynb",
 }
+
+HF_REPO_ID = "aditya0810/credit_card"
+
+def get_data_file(filename):
+    return hf_hub_download(
+        repo_id=HF_REPO_ID,
+        filename=filename,
+        repo_type="dataset"
+    )
 
 
 def ensure_files(*relative_paths):
@@ -62,9 +72,10 @@ def available_model_keys():
     return keys
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def load_cleaned_data():
-    df = pd.read_csv(DATA_DIR / "creditcard_cleaned.csv")
+    path = get_data_file("creditcard_cleaned.csv")
+    df = pd.read_csv(path)
     df["Hour"] = (df["Time"] // 3600) % 24
     return df
 
@@ -74,10 +85,10 @@ def load_feature_columns():
     return joblib.load(MODELS_DIR / "feature_columns.pkl")
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def load_test_data():
-    X = pd.read_csv(DATA_DIR / "X_test.csv")[load_feature_columns()]
-    y = pd.read_csv(DATA_DIR / "y_test.csv")["Class"]
+    X = pd.read_csv(get_data_file("X_test.csv"))[load_feature_columns()]
+    y = pd.read_csv(get_data_file("y_test.csv"))["Class"]
     return X, y
 
 
