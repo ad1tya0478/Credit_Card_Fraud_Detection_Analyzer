@@ -1,71 +1,142 @@
 from pathlib import Path
-import pandas as pd
-import joblib
 import json
+import joblib
+import pandas as pd
 import streamlit as st
 
-# Resolve project root from this file's location — works regardless of launch directory
+# Paths resolved from this file, so launch directory doesn't matter
 DASHBOARD_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = DASHBOARD_DIR.parent
 DATA_DIR = PROJECT_ROOT / "Data"
 MODELS_DIR = PROJECT_ROOT / "models"
+RESULTS_DIR = PROJECT_ROOT / "results"
 
-MODEL_FILES = {
-    "Logistic Regression": "logistic_regression_model.pkl",
-    "Decision Tree": "decision_tree_model.pkl",
-    "Random Forest": "random_forest_model.pkl",
+FAMILY_NAMES = {"logreg": "Logistic Regression", "tree": "Decision Tree", "forest": "Random Forest"}
+STRATEGY_NAMES = {"baseline": "Baseline", "weighted": "Class-weighted", "smote": "SMOTE"}
+COLORS = {"Genuine": "#2ecc71", "Fraud": "#e74c3c"}
+
+# Which notebook produces which file (used for friendly error messages)
+SOURCE_NOTEBOOK = {
+    "Data/creditcard_cleaned.csv": "data-cleaning.ipynb",
+    "Data/X_test.csv": "preProcessing.ipynb",
+    "Data/y_test.csv": "preProcessing.ipynb",
+    "models/amount_scaler.pkl": "preProcessing.ipynb",
+    "models/time_scaler.pkl": "preProcessing.ipynb",
+    "models/feature_columns.pkl": "model_training.ipynb",
+    "results/cv_results.csv": "model_training.ipynb",
+    "models/thresholds.json": "evaluation.ipynb",
+    "models/final_model.pkl": "evaluation.ipynb",
+    "results/model_metrics.csv": "evaluation.ipynb",
+    "results/threshold_results.csv": "evaluation.ipynb",
 }
-MODEL_NAMES = list(MODEL_FILES.keys())
+
+
+def ensure_files(*relative_paths):
+    """Stop the page with a clear message if any required artifact is missing."""
+    missing = [p for p in relative_paths if not (PROJECT_ROOT / p).exists()]
+    if missing:
+        st.error("Some required files are missing. Run the notebooks that create them:")
+        for p in missing:
+            st.write(f"- `{p}` → run **{SOURCE_NOTEBOOK.get(p, 'the earlier notebooks')}**")
+        st.stop()
+
+
+def pretty_name(key):
+    family, strategy = key.split("_")
+    return f"{FAMILY_NAMES[family]} ({STRATEGY_NAMES[strategy]})"
+
+
+def notebook_label(key):
+    """The label evaluation.ipynb uses, e.g. 'Random Forest (smote)'."""
+    family, strategy = key.split("_")
+    return f"{FAMILY_NAMES[family]} ({strategy})"
+
+
+def available_model_keys():
+    keys = []
+    for p in sorted(MODELS_DIR.glob("*_model.pkl")):
+        key = p.stem[: -len("_model")]
+        parts = key.split("_")
+        if len(parts) == 2 and parts[0] in FAMILY_NAMES and parts[1] in STRATEGY_NAMES:
+            keys.append(key)
+    return keys
 
 
 @st.cache_data
 def load_cleaned_data():
-    path = DATA_DIR / "creditcard_cleaned.csv"
-    if not path.exists():
-        st.error(f"Dataset not found at `{path}`. Run data-cleaning.ipynb first.")
-        st.stop()
-    df = pd.read_csv(path)
-    if "Hour" not in df.columns and "Time" in df.columns:
-        df["Hour"] = (df["Time"] // 3600) % 24
+    df = pd.read_csv(DATA_DIR / "creditcard_cleaned.csv")
+    df["Hour"] = (df["Time"] // 3600) % 24
     return df
+
+
+@st.cache_resource
+def load_feature_columns():
+    return joblib.load(MODELS_DIR / "feature_columns.pkl")
 
 
 @st.cache_data
 def load_test_data():
-    xp, yp = DATA_DIR / "X_test.csv", DATA_DIR / "y_test.csv"
-    if not xp.exists() or not yp.exists():
-        return None, None
-    return pd.read_csv(xp), pd.read_csv(yp).squeeze()
+    X = pd.read_csv(DATA_DIR / "X_test.csv")[load_feature_columns()]
+    y = pd.read_csv(DATA_DIR / "y_test.csv")["Class"]
+    return X, y
 
 
 @st.cache_resource
-def load_model(name):
-    path = MODELS_DIR / MODEL_FILES[name]
-    if not path.exists():
-        st.error(f"Model `{name}` not found at `{path}`. Run model_training.ipynb first.")
-        st.stop()
-    return joblib.load(path)
+def load_scalers():
+    return joblib.load(MODELS_DIR / "amount_scaler.pkl"), joblib.load(MODELS_DIR / "time_scaler.pkl")
+
+
+@st.cache_resource
+def load_model(key):
+    return joblib.load(MODELS_DIR / f"{key}_model.pkl")
 
 
 @st.cache_data
-def load_model_comparison():
-    path = MODELS_DIR / "model_comparison.json"
-    if not path.exists():
-        return None
-    with open(path) as f:
-        return pd.DataFrame(json.load(f)).T
+def test_probas(key):
+    X_test, _ = load_test_data()
+    return load_model(key).predict_proba(X_test)[:, 1]
 
 
 @st.cache_data
-def get_amount_time_stats():
-    """Manually derive scaling stats from the cleaned data (robust, no dependency
-    on the shared scaler.pkl object)."""
-    path = DATA_DIR / "creditcard_cleaned.csv"
-    df = pd.read_csv(path)
-    return {
-        "amount_mean": df["Amount"].mean(), "amount_std": df["Amount"].std(),
-        "time_mean": df["Time"].mean(), "time_std": df["Time"].std(),
-    }
+def load_cv_results():
+    return pd.read_csv(RESULTS_DIR / "cv_results.csv", index_col=0)
+
+
+@st.cache_data
+def load_model_metrics():
+    return pd.read_csv(RESULTS_DIR / "model_metrics.csv")
+
+
+@st.cache_data
+def load_threshold_results():
+    return pd.read_csv(RESULTS_DIR / "threshold_results.csv")
+
+
+@st.cache_data
+def load_thresholds():
+    with open(MODELS_DIR / "thresholds.json") as f:
+        return json.load(f)
+
+
+def default_threshold(key, info):
+    """Tuned recall-target threshold from evaluation.ipynb if one exists, else 0.5."""
+    if key == info.get("final_model_key"):
+        t = info["final_threshold"]
+    else:
+        entry = info.get("all_models", {}).get(notebook_label(key))
+        t = entry["recall_target"] if entry else 0.5
+    return min(max(float(t), 0.0), 1.0)
+
+
+def style_fig(fig, height=None):
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font_color="#e6e6e6", margin=dict(l=10, r=10, t=40, b=10),
+        legend=dict(bgcolor="rgba(0,0,0,0)"),
+    )
+    if height:
+        fig.update_layout(height=height)
+    return fig
 
 
 def inject_dark_theme():
@@ -82,6 +153,6 @@ def inject_dark_theme():
             background-color: #c0392b; color: white; border-radius: 8px;
             border: none; font-weight: 600;
         }
-        .stButton>button:hover { background-color: #e74c3c; }
+        .stButton>button:hover { background-color: #e74c3c; color: white; }
         </style>
     """, unsafe_allow_html=True)
